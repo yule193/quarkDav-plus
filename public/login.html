@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>myDav · 夸克网盘 WebDAV</title>
+  <style>
+    :root {
+      --bg: #eef2f7; --card: #ffffff; --ink: #16202e; --muted: #6b7a8d;
+      --primary: #0f766e; --primary-soft: #e6f4f1; --line: #e2e8f0;
+      --danger: #dc2626; --danger-soft: #fef2f2; --ok: #15803d;
+      --radius: 14px; --shadow: 0 1px 2px rgba(15,23,42,.05), 0 8px 24px rgba(15,23,42,.06);
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+      "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      background: var(--bg); color: var(--ink); min-height: 100vh; padding: 28px 16px 48px;
+      -webkit-font-smoothing: antialiased; }
+    .wrap { max-width: 880px; margin: 0 auto; }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: 18px;
+      padding: 26px 28px; box-shadow: var(--shadow); }
+    .narrow { max-width: 420px; margin: 6vh auto 0; }
+    .brand { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; }
+    .logo { width: 38px; height: 38px; border-radius: 10px; background: var(--primary);
+      color: #fff; display: flex; align-items: center; justify-content: center;
+      font-weight: 700; font-size: 17px; flex: none; }
+    h1 { font-size: 19px; margin: 0; letter-spacing: .2px; }
+    .sub { color: var(--muted); font-size: 13px; margin-top: 2px; }
+    .center { text-align: center; }
+    .qr { width: 220px; height: 220px; margin: 18px auto 14px; border-radius: var(--radius);
+      background: #f1f5f9; border: 1px dashed #cbd5e1;
+      display: flex; align-items: center; justify-content: center; overflow: hidden; }
+    .qr img { width: 100%; height: 100%; object-fit: contain; }
+    .qr .ph { color: var(--muted); font-size: 13px; padding: 0 18px; line-height: 1.6; }
+    .status { font-size: 14px; margin-bottom: 16px; min-height: 20px; }
+    .ok { color: var(--ok); } .wait { color: var(--muted); }
+    button { padding: 9px 16px; border: 1px solid transparent; border-radius: 10px;
+      background: var(--primary); color: #fff; font-size: 14px; cursor: pointer;
+      transition: background .15s, border-color .15s; white-space: nowrap; }
+    button:hover { background: #0b5f58; }
+    button.ghost { background: #fff; color: var(--ink); border-color: var(--line); }
+    button.ghost:hover { background: #f8fafc; border-color: #cbd5e1; }
+    button.danger { background: var(--danger-soft); color: var(--danger); }
+    button:disabled { opacity: .55; cursor: not-allowed; }
+    input, select { padding: 12px 14px; border: 1px solid transparent; border-radius: 10px;
+      font-size: 14.5px; outline: none; background: #f1f3f5; color: var(--ink);
+      transition: border-color .15s, box-shadow .15s, background .15s; }
+    input { width: 100%; }
+    select { appearance: none; -webkit-appearance: none; cursor: pointer;
+      padding-right: 38px;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%236b7a8d' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 15 5 5 5-5'/%3E%3Cpath d='m7 9 5-5 5 5'/%3E%3C/svg%3E");
+      background-repeat: no-repeat; background-position: right 14px center; }
+    input:focus, select:focus { border-color: var(--primary); background-color: #fff;
+      box-shadow: 0 0 0 3px rgba(15,118,110,.14); }
+    .field { margin-bottom: 12px; }
+    .hint { font-size: 12px; color: var(--muted); margin-top: 14px; line-height: 1.7; }
+    code { background: #f1f5f9; padding: 1px 6px; border-radius: 6px; font-size: 12.5px;
+      word-break: break-all; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .topbar { display: flex; justify-content: space-between; align-items: center;
+      gap: 12px; flex-wrap: wrap; padding-bottom: 18px; border-bottom: 1px solid var(--line); }
+    .badge { display: inline-flex; align-items: center; gap: 6px; font-size: 12px;
+      color: var(--ok); background: #f0fdf4; border: 1px solid #bbf7d0;
+      padding: 3px 10px; border-radius: 999px; }
+    .badge::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #22c55e; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 18px; }
+    .box { background: #fbfcfe; border: 1px solid var(--line); border-radius: var(--radius);
+      padding: 16px 18px; font-size: 13.5px; line-height: 1.7; }
+    .box.wide { grid-column: 1 / -1; }
+    .box-title { font-size: 14px; font-weight: 650; margin-bottom: 10px;
+      display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .kv { display: grid; grid-template-columns: 44px 1fr; gap: 4px 10px; align-items: baseline; }
+    .kv dt { color: var(--muted); margin: 0; }
+    .kv dd { margin: 0; min-width: 0; }
+    .setting { display: grid; grid-template-columns: 96px 1fr; gap: 10px;
+      align-items: center; margin-bottom: 12px; }
+    .setting:last-of-type { margin-bottom: 0; }
+    .setting label { font-weight: 600; font-size: 13.5px; }
+    .setting select { width: 100%; min-width: 0; }
+    .dropdown { position: relative; min-width: 0; }
+    .dropdown-btn { width: 100%; display: flex; align-items: center; justify-content: space-between;
+      gap: 8px; padding: 12px 14px; border: 1px solid transparent; border-radius: 10px;
+      background: #f1f3f5; color: var(--ink); font-size: 14.5px; cursor: pointer; text-align: left; }
+    .dropdown-btn:hover { background: #e9edf1; }
+    .dropdown.open .dropdown-btn { border-color: var(--primary); background: #fff;
+      box-shadow: 0 0 0 3px rgba(15,118,110,.14); }
+    .dropdown-btn .chev { flex: none; color: var(--muted); display: flex; }
+    .dropdown-menu { position: absolute; left: 0; right: 0; top: calc(100% + 6px); z-index: 30;
+      background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 6px;
+      box-shadow: 0 12px 32px rgba(15,23,42,.14); }
+    .dropdown-item { display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      width: 100%; padding: 11px 12px; border: none; border-radius: 8px; background: transparent;
+      color: var(--ink); font-size: 14.5px; cursor: pointer; text-align: left; }
+    .dropdown-item:hover { background: #f1f3f5; }
+    .dropdown-item.selected { background: #eef1f4; font-weight: 600; }
+    .dropdown-item .check { color: #2563eb; flex: none; display: flex; visibility: hidden; }
+    .dropdown-item.selected .check { visibility: visible; }
+    .files-head { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--line); }
+    .breadcrumb { font-size: 13px; color: var(--muted); margin-bottom: 8px;
+      display: flex; align-items: center; gap: 2px; flex-wrap: wrap; }
+    .breadcrumb a { color: var(--primary); cursor: pointer; text-decoration: none;
+      padding: 2px 6px; border-radius: 6px; }
+    .breadcrumb a:hover { background: var(--primary-soft); }
+    .files { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line);
+      border-radius: var(--radius); overflow: hidden; }
+    .files:empty { border: none; }
+    .files li { display: flex; align-items: center; gap: 10px; padding: 11px 14px;
+      background: #fff; }
+    .files li + li { border-top: 1px solid #eef2f7; }
+    .files li:hover { background: #f8fafc; }
+    .files .ico { width: 22px; text-align: center; flex: none; }
+    .files .name { flex: 1; cursor: default; word-break: break-all; min-width: 0; }
+    .files .name.folder { color: var(--primary); font-weight: 600; cursor: pointer; }
+    .files .meta { color: var(--muted); font-size: 12px; white-space: nowrap; }
+    .files a.open { color: var(--primary); font-size: 12.5px; text-decoration: none;
+      border: 1px solid var(--line); padding: 4px 10px; border-radius: 999px; white-space: nowrap; }
+    .files a.open:hover { background: var(--primary-soft); border-color: #99d5cc; }
+    .err { color: var(--danger); font-size: 13px; margin-bottom: 10px; min-height: 18px; }
+    .tip { color: var(--muted); font-size: 12px; font-weight: 400; }
+    .tip.done { color: var(--ok); }
+    [hidden] { display: none !important; }
+    @media (max-width: 680px) {
+      body { padding: 14px 10px 36px; }
+      .card { padding: 20px 16px; border-radius: 14px; }
+      .grid { grid-template-columns: 1fr; }
+      .setting { grid-template-columns: 1fr; gap: 6px; }
+      .files .meta { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <!-- 管理员验证视图 -->
+    <div class="card narrow" id="adminView">
+      <div class="brand"><div class="logo">my</div>
+        <div><h1>myDav 管理台</h1><div class="sub" id="adminSub">请输入管理员密码</div></div>
+      </div>
+      <div class="err" id="adminErr" style="margin-top:16px;"></div>
+      <div class="field"><input type="password" id="adminPw" placeholder="管理员密码" autocomplete="current-password" /></div>
+      <div class="field" id="adminPw2Wrap" hidden>
+        <input type="password" id="adminPw2" placeholder="再输入一次" autocomplete="new-password" />
+      </div>
+      <div class="row"><button id="adminBtn" style="width:100%;">进入</button></div>
+      <div class="hint" id="adminHint">
+        密码用于保护本管理台、所有接口与 WebDAV 挂载地址。<br/>
+        忘记密码只能重设：删除服务端 <code>data/admin.json</code> 后重新设置。
+      </div>
+    </div>
+
+    <!-- 夸克扫码登录视图 -->
+    <div class="card narrow" id="loginView" hidden>
+      <div class="brand"><div class="logo">my</div>
+        <div><h1>myDav</h1><div class="sub">夸克网盘 → WebDAV 桥接</div></div>
+      </div>
+      <div class="center">
+        <div class="qr" id="qr"><div class="ph">点击下方按钮获取二维码，用夸克 App 扫码登录</div></div>
+        <div class="status wait" id="status">未登录</div>
+        <button id="start">获取登录二维码</button>
+      </div>
+    </div>
+
+    <!-- 仪表盘视图 -->
+    <div class="card" id="dashView" hidden>
+      <div class="topbar">
+        <div class="brand" style="margin:0;"><div class="logo">my</div>
+          <div><h1>myDav 管理台</h1><div class="sub">夸克网盘文件 · 可直接在网页浏览</div></div>
+        </div>
+        <div class="row">
+          <span class="badge">已登录</span>
+          <button class="ghost" id="logout">退出夸克登录</button>
+        </div>
+      </div>
+
+      <div class="grid">
+        <div class="box">
+          <div class="box-title">挂载信息</div>
+          <dl class="kv">
+            <dt>主机</dt><dd><code id="host"></code></dd>
+            <dt>路径</dt><dd><code id="davPath"></code></dd>
+            <dt>账号</dt><dd><code>admin</code> · 密码 <code>admin</code></dd>
+          </dl>
+          <div class="hint" style="margin-top:8px;">线上由路径里的密钥鉴权，账号密码两栏任意填。</div>
+          <div class="row" style="margin-top:10px;">
+            <button id="copyMount">一键复制挂载信息</button>
+            <span class="tip" id="copyTip">复制后直接粘贴到播放器</span>
+          </div>
+        </div>
+
+        <div class="box">
+          <div class="box-title">播放设置 <span class="tip" id="settingTip">改完立即生效，无需重启</span></div>
+          <div class="setting">
+            <label for="modeSel">WebDAV 策略</label>
+            <div class="dropdown" id="modeSel" data-value="redirect">
+              <button type="button" class="dropdown-btn"><span class="dropdown-label">302 重定向</span><span class="chev"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg></span></button>
+              <div class="dropdown-menu" hidden>
+                <button type="button" class="dropdown-item selected" data-value="redirect"><span>302 重定向</span><span class="check"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span></button>
+                <button type="button" class="dropdown-item" data-value="proxy"><span>本机代理</span><span class="check"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span></button>
+              </div>
+            </div>
+          </div>
+          <div class="setting">
+            <label for="linkSel">链接方法</label>
+            <div class="dropdown" id="linkSel" data-value="streaming">
+              <button type="button" class="dropdown-btn"><span class="dropdown-label">流式</span><span class="chev"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg></span></button>
+              <div class="dropdown-menu" hidden>
+                <button type="button" class="dropdown-item selected" data-value="streaming"><span>流式</span><span class="check"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span></button>
+                <button type="button" class="dropdown-item" data-value="download"><span>下载</span><span class="check"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span></button>
+              </div>
+            </div>
+          </div>
+          <div class="hint">流式 = 转码流 HLS，取不到自动回退下载（原画）。</div>
+        </div>
+
+        <div class="box">
+          <div class="box-title">挂载密钥</div>
+          <div style="margin-bottom:10px;">当前路径 <code>/dav/<span id="curSecret"></span></code></div>
+          <div class="row">
+            <input id="secretInput" style="flex:1;min-width:160px;width:auto;" placeholder="自定义密钥（至少 6 位，勿含空格或斜杠）" />
+            <button id="saveSecret">保存</button>
+            <button class="ghost" id="randSecret">随机生成</button>
+          </div>
+          <div class="hint">改密钥后旧挂载地址立即失效，播放器需用新地址重新添加。</div>
+        </div>
+
+        <div class="box">
+          <div class="box-title">设备ID</div>
+          <div style="margin-bottom:10px;">当前 <code id="curDevice">—</code></div>
+          <div class="row">
+            <input id="deviceInput" style="flex:1;min-width:160px;width:auto;" placeholder="自定义设备ID（8-64 位字母、数字、- 或 _）" />
+            <button id="saveDevice">保存</button>
+            <button class="ghost" id="randDevice">随机生成</button>
+            <button class="ghost" id="copyDevice">复制</button>
+          </div>
+          <div class="hint">存在服务端 <code>data/token.json</code>，参与夸克 TV 接口签名。更改后立即生效；若登录失效，重新扫码即可。</div>
+        </div>
+      </div>
+
+      <div class="files-head">
+        <div class="box-title">网盘文件</div>
+        <div class="breadcrumb" id="crumb"></div>
+        <ul class="files" id="files"></ul>
+        <div class="err" id="ferr" style="margin-top:8px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const startBtn = document.getElementById('start');
+    const statusEl = document.getElementById('status');
+    const qrEl = document.getElementById('qr');
+    const adminView = document.getElementById('adminView');
+    const loginView = document.getElementById('loginView');
+    const dashView = document.getElementById('dashView');
+    let timer = null, qt = null, davToken = '', curPath = '/', isSetup = false;
+
+    let adminToken = localStorage.getItem('myDavAdmin') || '';
+
+    const esc = (s) => String(s).replace(/[&<>"']/g,
+      (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+    const enc = (s) => encodeURIComponent(s);
+
+    // Every authenticated call carries the admin session in a custom header —
+    // the hosting proxy strips Authorization, but custom headers pass through.
+    async function api(u, o = {}) {
+      const headers = Object.assign({}, o.headers || {});
+      if (adminToken) headers['X-Admin-Token'] = adminToken;
+      const r = await fetch(u, Object.assign({}, o, { headers }));
+      const d = await r.json().catch(() => ({}));
+      if (d.needAdmin) { adminToken = ''; localStorage.removeItem('myDavAdmin'); showAdmin(); throw new Error('会话已过期'); }
+      return d;
+    }
+
+    function showAdmin() {
+      adminView.hidden = false; loginView.hidden = true; dashView.hidden = true;
+    }
+    function setAdminToken(t) {
+      adminToken = t;
+      localStorage.setItem('myDavAdmin', t);
+    }
+
+    async function submitAdmin() {
+      const pw = document.getElementById('adminPw').value;
+      const errEl = document.getElementById('adminErr');
+      errEl.textContent = '';
+      if (!pw) { errEl.textContent = '请输入密码'; return; }
+      if (isSetup) {
+        const pw2 = document.getElementById('adminPw2').value;
+        if (pw !== pw2) { errEl.textContent = '两次输入的密码不一致'; return; }
+        if (pw.length < 8) { errEl.textContent = '密码至少 8 位'; return; }
+        const d = await fetch('/api/admin/setup', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ password: pw }),
+        }).then((r) => r.json());
+        if (d.error) { errEl.textContent = d.error; return; }
+        setAdminToken(d.token);
+      } else {
+        const d = await fetch('/api/admin/login', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ password: pw }),
+        }).then((r) => r.json());
+        if (d.error) { errEl.textContent = d.error; return; }
+        setAdminToken(d.token);
+      }
+      document.getElementById('adminPw').value = '';
+      document.getElementById('adminPw2').value = '';
+      await enterApp();
+    }
+
+    async function enterApp() {
+      adminView.hidden = true;
+      let s;
+      try { s = await api('/api/status'); } catch { return; }
+      davToken = s.webdavToken || davToken;
+      if (s.loggedIn) { await showDashboard(); return; }
+      // Not logged in on this worker (e.g. right after a redeploy).
+      const b = localStorage.getItem('myDavBackup');
+      if (b) {
+        try {
+          const r = await api('/api/restore', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' }, body: b,
+          });
+          if (r.loggedIn) { await showDashboard(); return; }
+        } catch {}
+      }
+      loginView.hidden = false;
+    }
+
+    function davUrl(path) {
+      const segs = path.split('/').filter(Boolean).map(enc).join('/');
+      return location.origin + '/dav/' + davToken + (segs ? '/' + segs : '');
+    }
+
+    let curDeviceID = '';
+    async function showDashboard() {
+      loginView.hidden = true;
+      dashView.hidden = false;
+      document.getElementById('host').textContent = location.host;
+      document.getElementById('davPath').textContent = '/dav/' + davToken;
+      document.getElementById('curSecret').textContent = davToken;
+      document.getElementById('secretInput').value = '';
+      document.getElementById('copyMount').onclick = copyMountInfo;
+      try {
+        const s = await api('/api/status');
+        if (s.webdavToken) davToken = s.webdavToken;
+        curDeviceID = s.deviceID || '';
+        document.getElementById('curDevice').textContent = curDeviceID || '—';
+        document.getElementById('deviceInput').value = '';
+        if (s.mode) setDropdown('modeSel', s.mode);
+        if (s.linkMethod) setDropdown('linkSel', s.linkMethod);
+      } catch {}
+      await loadFiles(curPath || '/');
+    }
+
+    // Playback settings: save on change, effective immediately.
+    async function saveSetting(patch) {
+      const tip = document.getElementById('settingTip');
+      try {
+        const d = await api('/api/settings', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(patch),
+        });
+        if (d.error) throw new Error(d.error);
+        if (d.mode) setDropdown('modeSel', d.mode);
+        if (d.linkMethod) setDropdown('linkSel', d.linkMethod);
+        tip.textContent = '✅ 已保存，立即生效';
+        tip.className = 'tip done';
+      } catch (e) {
+        tip.textContent = '⚠️ 保存失败：' + e.message;
+        tip.className = 'tip';
+        await showDashboard();
+      }
+      setTimeout(() => { tip.textContent = '改完立即生效，无需重启'; tip.className = 'tip'; }, 2500);
+    }
+
+    async function changeDevice(body) {
+      const d = await api('/api/device', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+      if (d.error) throw new Error(d.error);
+      curDeviceID = d.deviceID || curDeviceID;
+      document.getElementById('curDevice').textContent = curDeviceID;
+      document.getElementById('deviceInput').value = '';
+      await backupToLocal();
+      return d;
+    }
+    async function saveDevice() {
+      const v = document.getElementById('deviceInput').value.trim();
+      if (!v) { alert('请输入设备ID，或点「随机生成」。'); return; }
+      if (!/^[A-Za-z0-9_-]{8,64}$/.test(v)) { alert('设备ID 需为 8-64 位字母、数字、- 或 _。'); return; }
+      if (v === curDeviceID) { alert('新设备ID 与当前相同，无需修改。'); return; }
+      if (!confirm('将设备ID 改为「' + v + '」？\n更改后立即生效，若登录失效需重新扫码。')) return;
+      try { await changeDevice({ deviceID: v }); alert('✅ 设备ID 已更新。'); }
+      catch (e) { alert('修改失败：' + e.message); }
+    }
+    async function randomDevice() {
+      if (!confirm('随机生成新设备ID？\n更改后立即生效，若登录失效需重新扫码。')) return;
+      try { const d = await changeDevice({ random: true }); alert('✅ 新设备ID：' + d.deviceID); }
+      catch (e) { alert('生成失败：' + e.message); }
+    }
+    async function copyDevice() {
+      if (!curDeviceID) return;
+      try { await navigator.clipboard.writeText(curDeviceID); alert('✅ 设备ID 已复制。'); }
+      catch { window.prompt('手动复制设备ID：', curDeviceID); }
+    }
+
+    // Plain-text mount info, ready to paste into any WebDAV client.
+    function mountInfoText() {
+      // 端口/协议按当前面板地址自动识别，不再写死 443/https
+      // （自部署常是 http + 自定义端口，如 http://IP:8080）。
+      const proto = location.protocol.replace(':', '');
+      const port = location.port || (proto === 'https' ? '443' : '80');
+      return [
+        '地址：' + location.origin + '/dav/' + davToken,
+        '主机：' + location.host,
+        '路径：/dav/' + davToken,
+        '端口：' + port,
+        '协议：' + proto,
+        '账号：admin',
+        '密码：admin',
+      ].join('\n');
+    }
+
+    async function copyMountInfo() {
+      const text = mountInfoText();
+      const tip = document.getElementById('copyTip');
+      let done = false;
+      // navigator.clipboard needs a secure context and permission; fall back to
+      // a temporary textarea for http:// or older browsers.
+      try {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(text);
+          done = true;
+        }
+      } catch {}
+      if (!done) {
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          done = document.execCommand('copy');
+          document.body.removeChild(ta);
+        } catch {}
+      }
+      if (done) {
+        tip.textContent = '✅ 已复制到剪贴板';
+        tip.className = 'tip done';
+        setTimeout(() => { tip.textContent = '复制后直接粘贴到播放器'; tip.className = 'tip'; }, 2200);
+      } else {
+        // Last resort: show it so it can be selected manually.
+        window.prompt('自动复制失败，请手动复制：', text);
+      }
+    }
+
+    async function loadFiles(path) {
+      curPath = path;
+      document.getElementById('ferr').textContent = '';
+      const crumb = document.getElementById('crumb');
+      crumb.innerHTML = '';
+      const parts = path.split('/').filter(Boolean);
+      let acc = '';
+      const addCrumb = (label, p) => {
+        const a = document.createElement('a');
+        a.textContent = label;              // textContent: filenames are untrusted
+        a.onclick = () => loadFiles(p);
+        crumb.appendChild(a);
+        crumb.appendChild(document.createTextNode(' / '));
+      };
+      addCrumb('根目录', '/');
+      for (const p of parts) { acc += '/' + p; addCrumb(p, acc); }
+
+      try {
+        const d = await api('/api/files?path=' + enc(path));
+        if (d.error) { document.getElementById('ferr').textContent = '⚠️ ' + d.error; return; }
+        const ul = document.getElementById('files');
+        ul.innerHTML = '';
+        const dirs = d.items.filter((i) => i.isdir).sort((a, b) => a.name.localeCompare(b.name, 'zh'));
+        const files = d.items.filter((i) => !i.isdir).sort((a, b) => a.name.localeCompare(b.name, 'zh'));
+        const fmt = (n) => (n > 1048576 ? (n / 1048576).toFixed(1) + 'MB' : (n / 1024).toFixed(0) + 'KB');
+        for (const it of [...dirs, ...files]) {
+          const li = document.createElement('li');
+          const full = (path === '/' ? '' : path) + '/' + it.name;
+          const ico = document.createElement('span');
+          ico.className = 'ico'; ico.textContent = it.isdir ? '📁' : '🎬';
+          const nm = document.createElement('span');
+          nm.className = 'name' + (it.isdir ? ' folder' : '');
+          nm.textContent = it.name;         // never innerHTML for untrusted names
+          if (it.isdir) nm.onclick = () => loadFiles(full);
+          li.appendChild(ico); li.appendChild(nm);
+          if (!it.isdir) {
+            const meta = document.createElement('span');
+            meta.className = 'meta'; meta.textContent = fmt(it.size || 0);
+            const open = document.createElement('a');
+            open.className = 'open'; open.href = davUrl(full);
+            open.target = '_blank'; open.textContent = '打开/播放';
+            // 夸克 CDN 的 HLS 直链带 Referer ACL（防盗链）：新标签页导航若携带
+            // 管理台 Referer，会被 CDN 以 403 denied by Referer ACL 拒掉。
+            // noreferrer 让浏览器跳转时不带 Referer（地址栏直开没 Referer，所以能过）。
+            open.rel = 'noreferrer';
+            li.appendChild(meta); li.appendChild(open);
+          }
+          ul.appendChild(li);
+        }
+      } catch (e) {
+        document.getElementById('ferr').textContent = '⚠️ 加载失败：' + e.message;
+      }
+    }
+
+    async function startLogin() {
+      startBtn.disabled = true;
+      statusEl.textContent = '正在生成二维码…'; statusEl.className = 'status wait';
+      try {
+        const d = await api('/api/login/start', { method: 'POST' });
+        if (!d.qr) throw new Error('服务端未返回二维码');
+        qrEl.innerHTML = `<img src="${esc(d.qr)}" alt="qr" />`;
+        qt = d.queryToken || null;
+        statusEl.textContent = '请用夸克 App 扫码并在手机上确认…';
+        poll();
+      } catch (e) {
+        startBtn.disabled = false;
+        statusEl.textContent = '⚠️ 获取失败：' + e.message;
+      }
+    }
+
+    function poll() {
+      if (timer) clearInterval(timer);
+      timer = setInterval(async () => {
+        try {
+          const d = await api('/api/login/status', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ queryToken: qt }),
+          });
+          if (d.loggedIn) {
+            clearInterval(timer);
+            try {
+              const s = await api('/api/status');
+              davToken = s.webdavToken || davToken;
+            } catch {}
+            await showDashboard();
+            await backupToLocal();
+            return;
+          }
+          if (d.error) {
+            const pending = /未确认|未扫码|等待|wait|pending|scan|无效|过期/i.test(d.error);
+            statusEl.textContent = pending ? '等待夸克 App 扫码并在手机上确认…'
+              : '⚠️ 登录异常：' + d.error + '（可刷新页面重试）';
+            statusEl.className = 'status wait';
+          }
+        } catch (e) {
+          statusEl.textContent = '检测登录中…（' + e.message + '）';
+        }
+      }, 2000);
+    }
+
+    async function backupToLocal() {
+      try {
+        const st = await api('/api/backup');
+        if (st && st.accessToken) localStorage.setItem('myDavBackup', JSON.stringify(st));
+      } catch {}
+    }
+
+    // Change the mount secret: body.secret = typed value, or empty for random.
+    async function changeSecret(secret) {
+      const d = await api('/api/webdav/rotate', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ secret: secret || '' }),
+      });
+      if (d.error) throw new Error(d.error);
+      davToken = String(d.mountBase || '').replace('/dav/', '') || davToken;
+      await showDashboard();
+      if (d.unchanged) alert('密钥未变化（与当前相同）。');
+      else alert('✅ 密钥已更新为：' + davToken + '\n请用新地址重新添加播放器。');
+    }
+
+    async function saveSecret() {
+      const v = document.getElementById('secretInput').value.trim();
+      if (!v) { alert('请输入密钥，或点「随机生成」。'); return; }
+      if (v.length < 6) { alert('密钥至少 6 位。'); return; }
+      if (/[/\\?#\s]/.test(v)) { alert('密钥不能包含空格、斜杠或 ? # 字符。'); return; }
+      if (v === davToken) { alert('新密钥与当前密钥相同，无需修改。'); return; }
+      if (!confirm('将挂载密钥改为「' + v + '」？\n旧地址会立即失效，播放器需重新添加。')) return;
+      try { await changeSecret(v); } catch (e) { alert('修改失败：' + e.message); }
+    }
+
+    async function randomSecret() {
+      if (!confirm('随机生成新密钥？旧地址会立即失效，播放器需重新添加。')) return;
+      try { await changeSecret(''); } catch (e) { alert('生成失败：' + e.message); }
+    }
+
+    async function logout() {
+      if (timer) clearInterval(timer);
+      localStorage.removeItem('myDavBackup');
+      try { await api('/api/logout', { method: 'POST' }); } catch {}
+      location.reload();
+    }
+
+    document.getElementById('adminBtn').onclick = submitAdmin;
+    document.getElementById('adminPw').addEventListener('keydown', (e) => { if (e.key === 'Enter') submitAdmin(); });
+    document.getElementById('adminPw2').addEventListener('keydown', (e) => { if (e.key === 'Enter') submitAdmin(); });
+    startBtn.onclick = startLogin;
+    document.getElementById('logout').onclick = logout;
+    document.getElementById('saveSecret').onclick = saveSecret;
+    document.getElementById('randSecret').onclick = randomSecret;
+    document.getElementById('secretInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') saveSecret(); });
+    // OpenList-style custom dropdowns: click opens a popup list, the selected
+    // item is highlighted with a check mark. onPick fires only on user choice.
+    function setDropdown(id, value) {
+      const dd = document.getElementById(id);
+      if (!dd) return;
+      dd.dataset.value = value;
+      dd.querySelectorAll('.dropdown-item').forEach((it) => {
+        const sel = it.dataset.value === value;
+        it.classList.toggle('selected', sel);
+        if (sel) dd.querySelector('.dropdown-label').textContent = it.querySelector('span').textContent;
+      });
+    }
+    function initDropdown(id, onPick) {
+      const dd = document.getElementById(id);
+      const btn = dd.querySelector('.dropdown-btn');
+      const menu = dd.querySelector('.dropdown-menu');
+      const close = () => { menu.hidden = true; dd.classList.remove('open'); };
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const willOpen = menu.hidden;
+        document.querySelectorAll('.dropdown-menu').forEach((m) => { m.hidden = true; });
+        document.querySelectorAll('.dropdown').forEach((d) => d.classList.remove('open'));
+        if (willOpen) { menu.hidden = false; dd.classList.add('open'); }
+      });
+      menu.addEventListener('click', (e) => {
+        const item = e.target.closest('.dropdown-item');
+        if (!item) return;
+        const value = item.dataset.value;
+        const changed = value !== dd.dataset.value;
+        setDropdown(id, value);
+        close();
+        if (changed) onPick(value);
+      });
+      document.addEventListener('click', (e) => { if (!dd.contains(e.target)) close(); });
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+    }
+    initDropdown('modeSel', (v) => saveSetting({ mode: v }));
+    initDropdown('linkSel', (v) => saveSetting({ linkMethod: v }));
+    document.getElementById('saveDevice').onclick = saveDevice;
+    document.getElementById('randDevice').onclick = randomDevice;
+    document.getElementById('copyDevice').onclick = copyDevice;
+    document.getElementById('deviceInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') saveDevice(); });
+
+    (async () => {
+      // First find out whether an admin password exists yet.
+      const st = await fetch('/api/admin/state').then((r) => r.json()).catch(() => ({}));
+      isSetup = !st.initialized;
+      if (isSetup) {
+        document.getElementById('adminSub').textContent = '首次使用：请设置管理员密码（至少 8 位）';
+        document.getElementById('adminPw').placeholder = '设置管理员密码';
+        document.getElementById('adminPw2Wrap').hidden = false;
+        document.getElementById('adminBtn').textContent = '设置密码并进入';
+      }
+      showAdmin();
+      if (!isSetup && adminToken) {
+        // We have a saved session — try to use it silently.
+        try { await enterApp(); } catch {}
+      }
+    })();
+  </script>
+</body>
+</html>

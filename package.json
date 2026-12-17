@@ -1,0 +1,22 @@
+{
+    "description": "Quark netdisk (TV API) to WebDAV bridge with a management panel: 302/proxy strategy, streaming/download link method, editable device ID",
+    "engines": {
+        "node": ">=18"
+    },
+    "keywords": [
+        "quark",
+        "webdav",
+        "quark-tv",
+        "hls",
+        "openlist"
+    ],
+    "license": "MIT",
+    "name": "quarkdav-plus",
+    "private": true,
+    "scripts": {
+        "build:html": "node scripts/build-html.mjs",
+        "start": "node src/server.mjs"
+    },
+    "type": "module",
+    "version": "0.1.0"
+}
