@@ -77,8 +77,8 @@
   <g>
     <rect x="32" y="500" width="440" height="112" rx="14" fill="#fff" stroke="#e5e8eb"/>
     <text x="56" y="534" font-size="15" font-weight="700" fill="#1f2937">文件</text>
-    <text x="56" y="566" font-size="13" fill="#1f2937">📁 电影</text>
-    <text x="56" y="594" font-size="13" fill="#1f2937">🎬 示例影片.mkv</text>
+    <text x="56" y="566" font-size="13" fill="#1f2937">电影</text>
+    <text x="56" y="594" font-size="13" fill="#1f2937">示例影片.mkv</text>
     <text x="380" y="594" font-size="13" fill="#8a94a6">12.4 GB</text>
   </g>
 </svg>
